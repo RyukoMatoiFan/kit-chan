@@ -38,10 +38,11 @@ Chat requires an API key ([DeepSeek](https://platform.deepseek.com/) by default,
 - **On-screen help.** Capture a screenshot of the active monitor (Kit-chan excludes herself from the capture), paste images with `Ctrl+V`, or let the mascot point to the next control to click using UI Automation and optional Windows OCR.
 - **Confirmations and undo.** Every file change requires a one-time confirmation bound to that exact file and content, and every turn can be undone.
 - **Offline checks.** A 4-step network diagnostic, a read-only PC summary (Windows version, disk/memory, default printer), and shortcuts to Windows Settings.
+- **Personal profile.** Optional local profile (name, formal/informal address, birthday, troubleshooting contact, and response preferences) editable directly inside the chat window via **About me / Profile**, plus a 3-step offline **Let's meet** setup with zero API calls.
 - **Mascot.** Blinks, follows the cursor, transforms into a blue whale, sleeps when idle, and pauses in fullscreen apps. Includes Quiet Mode, a toggleable `F1` shortcut, and a system tray menu.
 
 <div align="center">
-  <img src="docs/welcome-preview.png" width="500" alt="Kit-chan start screen showing pinned topics and quick actions in English" />
+  <img src="docs/welcome-preview.png" width="500" alt="Kit-chan start screen showing pinned topics, quick actions, and the Let's meet button in English" />
 </div>
 
 ## Getting started
@@ -93,12 +94,16 @@ Ed25519 verifies the update manifest; the Windows executable itself is not Authe
 
 Nine UI languages are built in (`en`, `ru`, `zh`, `ja`, `es`, `de`, `fr`, `pt`, `ko`). Kit-chan auto-detects the Windows UI language and can be switched from the tray menu.
 
+<div align="center">
+  <img src="docs/profile-preview.png" width="460" alt="Kit-chan built-in About me / Profile editor stored locally on the PC" />
+</div>
+
 <details>
 <summary>Customizing translations (locales/*.json) and local profile (profile.json)</summary>
 
 **Custom or overridden language:** Open the settings folder from the tray menu (**Settings → Open settings folder**) and add `locales\<code>.json` modeled after [`cmd/kit-chan/locales/en.json`](cmd/kit-chan/locales/en.json). Missing keys fall back to English.
 
-**Optional local profile:** Copy [`docs/profile.example.json`](docs/profile.example.json) into the settings folder as `profile.json` to customize:
+**Local profile:** Open **Settings → About me / Profile** from the tray/mascot menu (or the chat menu), or click **Let's meet** on the welcome screen for a 3-step offline setup. Changes are saved locally to `%LocalAppData%\Kit-chan\profile.json` and apply immediately without restarting. You can also edit or pre-deploy [`docs/profile.example.json`](docs/profile.example.json) with:
 - `user_name`: name used in greetings
 - `address_form`: `"formal"` (default) or `"informal"`
 - `birthday`: `"MM-DD"` date for an offline birthday greeting
