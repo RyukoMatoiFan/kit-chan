@@ -17,6 +17,7 @@ const (
 	welcomeStarterFamily = 6
 	welcomeStarterMore   = 7
 	welcomeDraft         = 8
+	welcomeProfile       = 99
 	welcomeTopic         = 100
 )
 
@@ -106,6 +107,7 @@ type welcomeLayout struct {
 	trigRect     rect
 	threadRect   rect
 	items        []welcomeItem
+	intro        welcomeItem
 	topics       []welcomeItem
 	topicHeading rect
 }
@@ -312,6 +314,22 @@ func (c *chatWindow) computeWelcomeLayout(m, startY, w int32) welcomeLayout {
 		chip("", label, rect{m + w - width, top, m + w, top + chipH})
 		bottomY = max(bottomY, top+chipH)
 	}
+	if c.offerProfile() && len(wl.items) > 0 {
+		text := T("profile.meet")
+		width := min(w, c.measureTextW(c.fontSmall, text)+c.px(24))
+		last := wl.items[len(wl.items)-1].hitRect
+		left, top, right := last.Right+gap, last.Top, m+w
+		for _, topic := range wl.topics {
+			if topic.hitRect.Bottom > top && topic.hitRect.Top < top+chipH {
+				right = min(right, topic.hitRect.Left-gap)
+			}
+		}
+		if left+width > right {
+			left, top = m, bottomY+gap
+		}
+		wl.intro = welcomeItem{id: welcomeProfile, text: text, hitRect: rect{left, top, left + width, top + chipH}}
+		bottomY = max(bottomY, top+chipH)
+	}
 	wl.threadRect = rect{}
 
 	// Render the latest status/error note cleanly below the starter list.
@@ -363,21 +381,28 @@ func (c *chatWindow) paintWelcome(dc uintptr) {
 	if wl.topicHeading.w() > 0 {
 		drawPanelText(dc, c.fontSmallBold, T("topic.mine"), wl.topicHeading, mutedClr, dtLeft)
 	}
-	for _, it := range wl.topics {
+	chips := wl.topics
+	if wl.intro.id != 0 {
+		chips = append(chips, wl.intro)
+	}
+	for _, it := range chips {
 		r := it.hitRect
-		fill := uiPalette.blushFill
+		fill, ring, ink := uiPalette.blushFill, uiPalette.blushRing, uiPalette.blushInk
+		if it.id == welcomeProfile {
+			fill, ring, ink = chipFill, borderClr, kitClr
+		}
 		if c.welcomeHover == it.id {
 			fill = uiPalette.surfaceHoverAccent
 		}
 		if c.welcomePressed == it.id {
-			fill = uiPalette.blushRing
+			fill = ring
 		}
 		cv := newAACanvas(int(r.w()), int(r.h()), colorFromRef(bgClr))
-		cv.fillRoundRect(0, 0, float64(r.w()), float64(r.h()), float64(r.h())/2, colorFromRef(fill), true, max(1, scale), colorFromRef(uiPalette.blushRing))
+		cv.fillRoundRect(0, 0, float64(r.w()), float64(r.h()), float64(r.h())/2, colorFromRef(fill), true, max(1, scale), colorFromRef(ring))
 		cv.blitTo(dc, r.Left, r.Top)
 		r.Left += c.px(8)
 		r.Right -= c.px(8)
-		drawPanelText(dc, c.fontSmall, it.text, r, uiPalette.blushInk, dtCenter)
+		drawPanelText(dc, c.fontSmall, it.text, r, ink, dtCenter)
 	}
 	if len(wl.items) > 0 {
 		step := max(c.smallH, c.px(16))
@@ -446,6 +471,9 @@ func ptInRect(r rect, x, y int32) bool {
 func (c *chatWindow) welcomeHitTest(x, y int32) int {
 	if !c.welcome.valid || !c.welcomeCanvasVisible() {
 		return 0
+	}
+	if ptInRect(c.welcome.intro.hitRect, x, y) && (c.welcomeView.w() == 0 || ptInRect(c.welcomeView, x, y)) {
+		return welcomeProfile
 	}
 	for _, it := range c.welcome.topics {
 		if (c.welcomeView.w() == 0 || ptInRect(c.welcomeView, x, y)) && ptInRect(it.hitRect, x, y) {
@@ -516,6 +544,10 @@ func (c *chatWindow) onWelcomeClick(hit int) {
 
 func (c *chatWindow) onWelcomeClickAt(hit int, now time.Time) {
 	if !c.welcomeCanvasVisible() {
+		return
+	}
+	if hit == welcomeProfile && c.offerProfile() {
+		c.startIntro()
 		return
 	}
 	for _, it := range c.welcome.topics {

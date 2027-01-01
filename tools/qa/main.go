@@ -455,6 +455,50 @@ func auditVisualFrame(chat winInfo, img *image.RGBA, label string) (bool, string
 	return true, fmt.Sprintf("%s: %d visible controls OK, 0 overlaps, all button labels rendered", label, len(children))
 }
 
+// Exercise the embedded editor through WM_COMMAND and verify its child controls.
+func profilePanelQA(chat winInfo, pid uint32, cycles int, out string) (bool, string) {
+	const (
+		wmCommand = 0x111
+		open      = 740
+		save      = 743
+		back      = 413
+	)
+	send := user32.NewProc("SendMessageTimeoutW")
+	child := user32.NewProc("GetDlgItem")
+	command := func(id uintptr) bool {
+		var result uintptr
+		ok, _, _ := send.Call(chat.HWND, wmCommand, id, 0, 2, 2000, uintptr(unsafe.Pointer(&result)))
+		h, _, _ := child.Call(chat.HWND, save)
+		visible, _, _ := procIsWindowVisible.Call(h)
+		return ok != 0 && h != 0 && (visible != 0) == (id == open)
+	}
+	if !command(open) {
+		return false, "profile did not open"
+	}
+	time.Sleep(150 * time.Millisecond)
+	img, _, err := captureWindowRGBA(chat.HWND)
+	if err != nil {
+		return false, err.Error()
+	}
+	if err = savePNG(filepath.Join(out, "profile.png"), img); err != nil {
+		return false, err.Error()
+	}
+	visual, detail := auditVisualFrame(readWinInfo(chat.HWND, true), img, "profile")
+	if !command(back) || !command(open) || !command(back) {
+		return false, "profile warmup failed"
+	}
+	time.Sleep(150 * time.Millisecond)
+	g, u, ok := guiHandles(pid)
+	for i := 0; i < cycles; i++ {
+		if !command(open) || !command(back) {
+			return false, fmt.Sprintf("profile cycle %d failed", i)
+		}
+	}
+	time.Sleep(150 * time.Millisecond)
+	g2, u2, ok2 := guiHandles(pid)
+	return visual && ok && ok2 && g2 <= g && u2 <= u, fmt.Sprintf("%s cycles=%d GDI %d->%d USER %d->%d", detail, cycles, g, g2, u, u2)
+}
+
 func guiHandles(pid uint32) (gdi, user uint32, ok bool) {
 	h, _, _ := procOpenProcess.Call(processQueryLimited, 0, uintptr(pid))
 	if h == 0 {
@@ -743,6 +787,9 @@ func run() bool {
 					ok2, d2 := auditVisualFrame(chat, img2, "t+950ms")
 					add("visual_steady_oracle", ok2, d2)
 				}
+
+				profileOK, profileDetail := profilePanelQA(chat, pid, *soakCycles, outDir)
+				add("profile_panel", profileOK, profileDetail)
 
 				// 4. Real Open/Close Resource Soak (WM_CLOSE to hide, mascot click to reopen; 2 warmup cycles for Windows TSF/IME)
 				cycleOpenClose := func() bool {

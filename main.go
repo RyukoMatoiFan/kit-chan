@@ -17,7 +17,7 @@ import (
 )
 
 var (
-	appVersion   = "v1.5.0-dev"
+	appVersion   = "v1.5.1-dev"
 	updateRepo   = "RyukoMatoiFan/kit-chan"
 	updatePubKey = ""
 )
@@ -248,6 +248,10 @@ func main() {
 	chat.tts = newSpeechPlayer(openSAPI, func(bool) { postMsg(chat.hwnd, wmSpeech, 0, 0) }, func() { postMsg(chat.hwnd, wmSpeech, 1, 0) })
 	defer close(chat.tts.quit)
 	chat.setLargeText(cfg.LargeText)
+	if !isolatedTest {
+		chat.profilePath = defaultProfilePath()
+	}
+	chat.profileDismissed = cfg.ProfilePromptDismissed
 	chat.setProfile(prof)
 	chat.setStarterHits(cfg.StarterHits)
 	chat.onAnimEvent = m.triggerAnimEvent
@@ -262,6 +266,8 @@ func main() {
 		}
 	} else if dir := os.Getenv("KITCHAN_DATA_DIR"); filepath.IsAbs(dir) && os.Getenv("KITCHAN_STORE") != "" && filepath.Dir(ks.path) == filepath.Clean(dir) {
 		// Isolated history requires an explicit sandbox beside the key file.
+		chat.profilePath = filepath.Join(dir, "profile.json")
+		chat.setProfile(loadUserProfile(chat.profilePath))
 		chat.attachHistoryStore(defaultHistoryStore())
 	}
 	m.chat = chat

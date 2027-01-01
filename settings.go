@@ -31,6 +31,7 @@ type appSettings struct {
 	Language               string                      `json:"language"`
 	Autostart              bool                        `json:"autostart"`
 	AutostartOptOut        bool                        `json:"autostart_opt_out,omitempty"`
+	ProfilePromptDismissed bool                        `json:"profile_prompt_dismissed,omitempty"`
 	InstallPromptDismissed bool                        `json:"install_prompt_dismissed,omitempty"`
 	F1Hotkey               bool                        `json:"f1_hotkey"`
 	HideFromCapture        bool                        `json:"hide_from_capture,omitempty"`

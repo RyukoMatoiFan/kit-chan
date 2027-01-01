@@ -4,7 +4,7 @@ param(
     [ValidateNotNullOrEmpty()]
     [string]$GhAccount = "RyukoMatoiFan",
     [ValidatePattern('^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$')]
-    [string]$Version = "1.5.0",
+    [string]$Version = "1.5.1",
     [ValidateNotNullOrEmpty()]
     [string]$KeyDir = (Join-Path $env:USERPROFILE ".kit-chan-release"),
     [ValidateNotNullOrEmpty()]

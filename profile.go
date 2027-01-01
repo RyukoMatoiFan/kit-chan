@@ -1,9 +1,12 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -36,16 +39,94 @@ func loadUserProfile(path string) userProfile {
 		return p
 	}
 	var parsed userProfile
-	if err := json.Unmarshal(raw, &parsed); err != nil {
+	if err := json.Unmarshal(bytes.TrimPrefix(raw, []byte{0xef, 0xbb, 0xbf}), &parsed); err != nil {
 		return p
 	}
-	p.UserName = strings.TrimSpace(parsed.UserName)
-	p.AddressForm = normalizeAddressForm(parsed.AddressForm)
-	p.Birthday = normalizeBirthday(parsed.Birthday)
-	p.UserNotes = trimRunes(strings.TrimSpace(parsed.UserNotes), maxProfileNotesRunes)
-	p.HelperLabel = strings.TrimSpace(parsed.HelperLabel)
-	p.Language = strings.TrimSpace(parsed.Language)
+	return normalizeProfile(parsed)
+}
+
+func normalizeProfile(p userProfile) userProfile {
+	p.UserName = strings.TrimSpace(p.UserName)
+	p.AddressForm = normalizeAddressForm(p.AddressForm)
+	p.Birthday, _ = parseBirthdayInput(p.Birthday)
+	p.UserNotes = strings.TrimSpace(trimRunes(strings.TrimSpace(p.UserNotes), maxProfileNotesRunes))
+	p.HelperLabel = strings.TrimSpace(p.HelperLabel)
+	p.Language = strings.TrimSpace(p.Language)
+	if p.Language != "" {
+		p.Language = normalizeLangCode(p.Language)
+	}
 	return p
+}
+
+func saveUserProfile(path string, p userProfile) error {
+	if _, ok := parseBirthdayInput(p.Birthday); !ok {
+		return fmt.Errorf("invalid birthday")
+	}
+	data, err := json.MarshalIndent(normalizeProfile(p), "", "  ")
+	if err != nil {
+		return err
+	}
+	dir := filepath.Dir(path)
+	if err = os.MkdirAll(dir, 0700); err != nil {
+		return err
+	}
+	f, err := os.CreateTemp(dir, ".profile-*.tmp") // 0600, same volume as destination
+	if err != nil {
+		return err
+	}
+	defer os.Remove(f.Name())
+	_, err = f.Write(data)
+	if closeErr := f.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil {
+		return err
+	}
+	return os.Rename(f.Name(), path)
+}
+
+func parseBirthdayInput(raw string) (string, bool) {
+	v := strings.ToLower(strings.TrimSpace(raw))
+	if v == "" {
+		return "", true
+	}
+	if strings.Contains(v, "-") {
+		d := normalizeBirthday(v)
+		return d, d != ""
+	}
+	number := func(s string) int {
+		if len(s) < 1 || len(s) > 2 || strings.Trim(s, "0123456789") != "" {
+			return 0
+		}
+		n, _ := strconv.Atoi(s)
+		return n
+	}
+	var day, month int
+	if a, b, ok := strings.Cut(v, "."); ok {
+		day, month = number(a), number(b)
+	} else if a, b, ok := strings.Cut(v, "/"); ok {
+		day, month = number(a), number(b)
+	} else if fields := strings.Fields(v); len(fields) == 2 {
+		a, b := fields[0], fields[1]
+		if number(a) == 0 {
+			a, b = b, a
+		}
+		day = number(a)
+		for i, names := range []string{
+			"января январь january", "февраля февраль february", "марта март march",
+			"апреля апрель april", "мая май may", "июня июнь june",
+			"июля июль july", "августа август august", "сентября сентябрь september",
+			"октября октябрь october", "ноября ноябрь november", "декабря декабрь december",
+		} {
+			for _, name := range strings.Fields(names) {
+				if name == b {
+					month = i + 1
+				}
+			}
+		}
+	}
+	d := normalizeBirthday(fmt.Sprintf("%02d-%02d", month, day))
+	return d, d != ""
 }
 
 func normalizeAddressForm(v string) string {
@@ -118,10 +199,10 @@ func (p userProfile) greetingFor(now time.Time) string {
 func buildChatSystemPrompt(p userProfile, extraMode string) string {
 	var b strings.Builder
 	b.WriteString(T("prompt.chat_system"))
-	if i18n.Language() == "ru" || p.AddressForm == "informal" {
+	if p.AddressForm == "informal" {
 		b.WriteString("\nAddress the user informally and friendly (e.g. 'ты' in Russian), without pet names or endearments (e.g. no 'дорогой/дорогая', 'милый/милая').")
 	} else {
-		b.WriteString("\nAddress the user politely and respectfully (e.g. 'вы' in Russian), without pet names or endearments.")
+		b.WriteString("\nAddress the user politely and respectfully (e.g. 'Вы' in Russian), without pet names or endearments.")
 	}
 	b.WriteString("\nNever guess or assume the user's gender: unless clearly stated by the user or profile, use gender-neutral phrasing.")
 	if p.UserName != "" {

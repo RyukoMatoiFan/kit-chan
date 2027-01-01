@@ -167,6 +167,10 @@ type chatWindow struct {
 	ks                 *keyStore
 	client             *apiClient
 	profile            userProfile
+	profilePath        string
+	editor             profilePanel
+	intro              profileIntro
+	profileDismissed   bool
 	extraSystemMode    string
 	historyStore       *historyStore
 	history            []chatMessage
@@ -454,7 +458,7 @@ func (c *chatWindow) setProfile(p userProfile) {
 		c.cache.system = ""
 		c.profile = p
 	}
-	if len(c.history) == 0 && len(c.entries) == 1 && c.entries[0].kind == eMeta {
+	if len(c.history) == 0 && len(c.entries) > 0 && c.entries[0].kind == eMeta {
 		c.entries[0].text = c.initialGreeting()
 		c.renderTranscript()
 		c.fitWindow()
@@ -594,6 +598,9 @@ func (c *chatWindow) rebuildFonts() {
 			setFont(h, c.font)
 		}
 	}
+	for _, h := range c.editor.children {
+		setFont(h, c.fontSmall)
+	}
 	if c.hKeyHint != 0 && c.fontSmallBold != 0 {
 		setFont(c.hKeyHint, c.fontSmallBold)
 	}
@@ -649,6 +656,7 @@ func (c *chatWindow) applyLanguage() {
 	setWindowText(c.hPanelNewChat, "+ "+T("chat.new_chat"))
 	setWindowText(c.hSessionsBtn, T("chat.sessions"))
 	c.applyTopicLanguage()
+	c.applyProfileLanguage()
 	setWindowText(c.hMenuBtn, T("chat.menu"))
 	setWindowText(c.hUndoBtn, T("undo.short"))
 	if c.copyFlash {
@@ -823,6 +831,7 @@ func (c *chatWindow) buildControls() {
 	c.hClose = c.btn(T("chat.close"), bubbleIDClose, btnGhost, wsChild|wsVisible)
 
 	c.buildTopicControls()
+	c.buildProfileControls()
 	// Subclass every child for Tab, Esc, Ctrl+A, IME-safe Enter, hover, and placeholder.
 	callback := syscall.NewCallback(c.ctlSubclass)
 	for _, h := range c.allChildren() {
@@ -856,6 +865,7 @@ func (c *chatWindow) allChildren() []uintptr {
 		c.hAccInput, c.hInput, c.hSend,
 		c.hFileBtn, c.hScreenBtn, c.hClose,
 	}
+	children = append(children, c.editor.children...)
 	return append(append(children, c.topics.children...), c.trayChildren...)
 }
 
@@ -1028,13 +1038,17 @@ func (c *chatWindow) fitOnce() bool {
 		capH = min(c.px(chatMaxH), availH)
 		newH = max(newH, min(capH, c.rowsAbove()+c.rowsBelow()+c.px(minTransH)))
 	}
+	if c.editor.open {
+		capH = availH
+		newH = c.px(476)
+	}
 	if newH > capH {
 		newH = capH
 	}
 	if newH < c.px(180) && availH >= c.px(180) {
 		newH = c.px(180)
 	}
-	if !welcome && !c.keyOpen && len(c.entries) > 0 && newH > startH {
+	if !c.editor.open && !welcome && !c.keyOpen && len(c.entries) > 0 && newH > startH {
 		dip := int((newH*96 + c.dpi/2) / max(1, c.dpi))
 		if dip > c.grownDIP {
 			c.grownDIP = dip
@@ -1931,6 +1945,9 @@ func (c *chatWindow) onThinkTimer(id uintptr, now time.Time) {
 // ---------------------------------------------------------------------------
 
 func (c *chatWindow) privacyLabel() string {
+	if c.intro.step != 0 {
+		return T("privacy.local")
+	}
 	n := len(c.files())
 	suffix := ""
 	if a := c.imageAttachment(); a != nil {
@@ -1955,6 +1972,13 @@ func (c *chatWindow) privacyLabel() string {
 	return T("privacy.local")
 }
 func (c *chatWindow) doSend() {
+	if c.editor.open {
+		return
+	}
+	if c.intro.step != 0 {
+		c.introInput()
+		return
+	}
 	if c.busy {
 		return
 	}
@@ -2766,6 +2790,9 @@ func (c *chatWindow) wndProc(hwnd uintptr, msg uint32, wp, lp uintptr) uintptr {
 	case wmCtlColorStatic:
 		bubbleSetBkMode.Call(wp, 1)
 		switch lp {
+		case c.editor.err:
+			bubbleSetTextColor.Call(wp, uintptr(errClr))
+			return c.bgBrush
 		case c.hGuard:
 			bubbleSetTextColor.Call(wp, uintptr(uiPalette.warning))
 			return c.bgBrush
@@ -2876,6 +2903,10 @@ func (c *chatWindow) wndProc(hwnd uintptr, msg uint32, wp, lp uintptr) uintptr {
 		c.onDrop(wp)
 		return 0
 	case wmCommand:
+		if lp != 0 && lp == c.editor.notes && hiword(wp) == enChange {
+			c.editor.limitNotes()
+			return 0
+		}
 		id := loword(wp)
 		if id >= idTopicNew && id <= idTopicLast {
 			c.topicCommand(int(id))
@@ -2885,6 +2916,18 @@ func (c *chatWindow) wndProc(hwnd uintptr, msg uint32, wp, lp uintptr) uintptr {
 			return 0
 		}
 		switch id {
+		case idProfile:
+			c.openProfilePanel()
+		case idProfileFormal, idProfileInformal:
+			if c.editor.open {
+				if id == idProfileFormal {
+					c.selectAddress("formal")
+				} else {
+					c.selectAddress("informal")
+				}
+			}
+		case idProfileSave:
+			c.submitProfile()
 		case idWait:
 			if c.delayed && c.cancellable() {
 				c.startThinking(time.Now(), true)
@@ -3133,6 +3176,14 @@ func (c *chatWindow) ctlSubclass(hwnd uintptr, msg uint32, wp, lp uintptr) uintp
 		}
 	case wmKeyDown:
 		c.eatReturnHwnd = 0
+		if c.editor.open && wp == vkTab {
+			c.profileTab(hwnd, c.keyState(vkShift) < 0)
+			return 0
+		}
+		if wp == vkEscape && (c.editor.open || c.intro.step != 0) {
+			c.panelCommand(idReturn)
+			return 0
+		}
 		if hwnd == c.hTranscript && wp == vkEscape {
 			c.focusActiveControl()
 			return 0
@@ -3141,7 +3192,7 @@ func (c *chatWindow) ctlSubclass(hwnd uintptr, msg uint32, wp, lp uintptr) uintp
 			return 0
 		}
 		if wp == 'A' && c.keyState(vkControl) < 0 && c.keyState(vkMenu) >= 0 {
-			if hwnd == c.hInput || hwnd == c.hKeyEdit || c.topicEdit(hwnd) {
+			if hwnd == c.hInput || hwnd == c.hKeyEdit || c.editor.edit(hwnd) || c.topicEdit(hwnd) {
 				sendMsg(hwnd, emSetSel, 0, ^uintptr(0))
 				return 0
 			}
@@ -3210,7 +3261,7 @@ func (c *chatWindow) ctlSubclass(hwnd uintptr, msg uint32, wp, lp uintptr) uintp
 			return 0
 		}
 		// Suppress Ctrl+A control character beep.
-		if wp == 1 && (hwnd == c.hInput || hwnd == c.hKeyEdit || hwnd == c.hTranscript || c.topicEdit(hwnd)) {
+		if wp == 1 && (hwnd == c.hInput || hwnd == c.hKeyEdit || hwnd == c.hTranscript || c.editor.edit(hwnd) || c.topicEdit(hwnd)) {
 			return 0
 		}
 	case wmPaint:
@@ -3365,6 +3416,10 @@ func (c *chatWindow) showBeside(mascotHwnd uintptr) {
 }
 
 func (c *chatWindow) focusActiveControl() {
+	if c.editor.open {
+		setFocus(c.editor.name)
+		return
+	}
 	if c.topics.panel != 0 {
 		setFocus(c.topics.title)
 	} else if c.inPanel() {

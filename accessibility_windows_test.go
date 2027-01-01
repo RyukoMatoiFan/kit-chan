@@ -121,14 +121,14 @@ func TestCanvasRoute(t *testing.T) {
 	c.resetConversation()
 	c.fitWindow()
 	a := c.targets(c.hwnd)
-	if len(a) != 5 {
+	if len(a) != 6 || a[5].choice != welcomeProfile || intersectsCoach(a[4].area, a[5].area) {
 		t.Fatal(len(a))
 	}
 	c.focusTarget(c.hwnd, a, 4)
 	c.canvasKey(c.hwnd, vkReturn, false)
 	c.lastQuickClick = time.Time{}
 	a = c.targets(c.hwnd)
-	if len(a) != 6 {
+	if len(a) != 7 || a[6].choice != welcomeProfile {
 		t.Fatal(len(a))
 	}
 	c.focusTarget(c.hwnd, a, 0)
@@ -141,6 +141,10 @@ func TestCanvasRoute(t *testing.T) {
 			t.Fatal(i, r, c.welcomeView)
 		}
 
+	}
+	c.canvasKey(c.hwnd, vkTab, true)
+	if c.canvasIndex != 5 {
+		t.Fatal("reverse from profile")
 	}
 	c.canvasKey(c.hwnd, vkTab, true)
 	if c.canvasIndex != 4 {

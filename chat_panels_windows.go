@@ -45,9 +45,11 @@ func dayLabel(at time.Time) string {
 }
 
 func (c *chatWindow) inPanel() bool {
-	return c.topics.panel != 0 || c.foldersOpen || c.sessionsOpen || c.undoHistoryOpen || c.reading
+	return c.editor.open || c.topics.panel != 0 || c.foldersOpen || c.sessionsOpen || c.undoHistoryOpen || c.reading
 }
 func (c *chatWindow) closePanels() {
+	c.editor.open = false
+	c.cancelIntro()
 	wasReading := c.reading
 	c.closeTopicPanel()
 	c.sessionsOpen, c.undoHistoryOpen, c.reading = false, false, false
@@ -227,6 +229,7 @@ func (c *chatWindow) showChatMenu() {
 		sp := c.mascot.settings.load().Spend.currentMonth(time.Now())
 		procAppendMenuW.Call(menu, uintptr(mfString|mfGrayed), 0, uintptr(unsafe.Pointer(u16ptr(T("spend.menu", formatUSD(sp.MonthUSD), sp.MonthRequests)))))
 	}
+	add(idProfile, T("profile.title"))
 	add(idKeyBtn, T("chat.key_btn"))
 	r := getWindowRect(c.hMenuBtn)
 	// USER32 keeps the right-aligned popup on the current monitor.
@@ -276,6 +279,11 @@ func undoRow(t *undoTurn, engine *undoEngine) panelRowData {
 }
 
 func (c *chatWindow) layoutPanel(cr rect, m, y, w int32) bool {
+	if !c.editor.open {
+		for _, h := range c.editor.children {
+			showWindow(h, swHide)
+		}
+	}
 	for _, h := range c.topics.children {
 		showWindow(h, swHide)
 	}
@@ -306,6 +314,10 @@ func (c *chatWindow) layoutPanel(cr rect, m, y, w int32) bool {
 		return true
 	}
 	showWindow(c.hTranscript, swHide)
+	if c.editor.open {
+		c.layoutProfile(m, y, w, bottom)
+		return true
+	}
 	if c.topics.panel != 0 {
 		c.layoutTopicPanel(m, y, w, bottom)
 		return true
@@ -400,7 +412,7 @@ func (c *chatWindow) layoutPanel(cr rect, m, y, w int32) bool {
 }
 
 func (c *chatWindow) updateLatest() {
-	if c.hLatest == 0 || c.topics.panel != 0 || c.foldersOpen || c.sessionsOpen || c.undoHistoryOpen {
+	if c.editor.open || c.hLatest == 0 || c.topics.panel != 0 || c.foldersOpen || c.sessionsOpen || c.undoHistoryOpen {
 		return
 	}
 	latest := !c.isTranscriptAtBottom() && !c.welcomeCanvasVisible()

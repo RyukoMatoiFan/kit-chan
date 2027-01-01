@@ -184,6 +184,10 @@ func (c *chatWindow) dispatchChoice(choice replyChoice, runAction func(string)) 
 	if i < 0 || !slices.Contains(c.entries[i].choices, choice) {
 		return
 	}
+	if c.intro.step != 0 {
+		c.introChoice(choice.Action)
+		return
+	}
 	if g := c.entries[i].folderGrant; g != nil {
 		c.decideFolder(i, g, choice.Action)
 		return

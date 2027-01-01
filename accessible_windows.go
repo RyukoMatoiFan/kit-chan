@@ -46,6 +46,9 @@ func (c *chatWindow) targets(h uintptr) (a []canvasTarget) {
 		for _, it := range c.welcome.items {
 			a = append(a, canvasTarget{it.hitRect, -1, it.id})
 		}
+		if it := c.welcome.intro; it.id != 0 {
+			a = append(a, canvasTarget{it.hitRect, -1, it.id})
+		}
 	} else if h == c.hTranscript && c.transcript != nil {
 		for i, b := range c.transcript.layout.bubbles {
 			if i >= len(c.entries) {

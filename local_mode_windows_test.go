@@ -236,7 +236,7 @@ func TestRecycleRemoteMidBatch(t *testing.T) {
 func TestReleaseDefaults(t *testing.T) {
 	res, err := os.ReadFile("tools/mkres/main.go")
 	mustOK(t, err)
-	if appVersion != "v1.5.0-dev" || !strings.Contains(string(res), "flag.String(\"version\", \"1.5.0\"") {
+	if appVersion != "v1.5.1-dev" || !strings.Contains(string(res), "flag.String(\"version\", \"1.5.1\"") {
 		t.Fatal("version mismatch")
 	}
 }

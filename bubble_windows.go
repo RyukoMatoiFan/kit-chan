@@ -371,6 +371,9 @@ func (c *chatWindow) drawButton(dis *drawItemStruct) {
 		if hover || pressed {
 			fill = kitClr
 		}
+		if h == c.editor.save && !hover && !pressed {
+			fill = kitClr
+		}
 		if disabled {
 			fill, ink, filled = uiPalette.surfaceTinted, mutedClr, false
 		}

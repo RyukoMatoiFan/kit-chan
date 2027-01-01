@@ -1,6 +1,6 @@
 param(
     [ValidatePattern('^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$')]
-    [string]$Version = "1.5.0",
+    [string]$Version = "1.5.1",
     [ValidatePattern('^[\w.-]+/[\w.-]+$')]
     [string]$UpdateRepo = "RyukoMatoiFan/kit-chan",
     [string]$UpdatePubKey = "",

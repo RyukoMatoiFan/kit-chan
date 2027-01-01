@@ -625,6 +625,11 @@ func (m *mascot) wndProc(hwnd uintptr, msg uint32, wp, lp uintptr) uintptr {
 	case wmCommand:
 		id := int(loword(wp))
 		switch {
+		case id == idProfile:
+			if m.chat != nil {
+				m.openChat()
+				m.chat.openProfilePanel()
+			}
 		case id == idMenuUndo:
 			if m.hidden10m || !isWindowVisible(hwnd) {
 				m.unhide()
@@ -801,6 +806,7 @@ func (m *mascot) showContextMenu(x, y int32) {
 	}
 
 	// Settings submenu
+	procAppendMenuW.Call(settingsMenu, mfString, idProfile, uintptr(unsafe.Pointer(u16ptr(T("profile.title")))))
 	procAppendMenuW.Call(settingsMenu, uintptr(mfPopup), langMenu,
 		uintptr(unsafe.Pointer(u16ptr(T("menu.language")))))
 

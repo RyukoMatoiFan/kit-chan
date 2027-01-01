@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 )
 
 func TestLoadUserProfileDefaultsAndEdgeCases(t *testing.T) {
@@ -124,5 +125,47 @@ func TestTopicPrompt(t *testing.T) {
 	a.Messages = nil
 	if isTopicReturnAfterGap(a, now) {
 		t.Fatal("empty topic")
+	}
+}
+func TestSaveAndReloadUserProfile(t *testing.T) {
+	t.Setenv("KITCHAN_DATA_DIR", t.TempDir())
+	defer i18n.SetLanguage(i18n.Setting())
+	i18n.SetLanguage("ru")
+	path := filepath.Join(t.TempDir(), "nested", "profile.json")
+	for in, want := range map[string]string{"": "", "05-14": "05-14", "14.05": "05-14", "8.11": "11-08", "14/05": "05-14", "14 мая": "05-14", "8 Ноября": "11-08", "May 14": "05-14", "14 May": "05-14", "29.02": "02-29"} {
+		if got, ok := parseBirthdayInput(in); !ok || got != want {
+			t.Errorf("%q => %q %v", in, got, ok)
+		}
+		p := userProfile{" Test ", " ты ", in, strings.Repeat("🐱", 501), " Help ", " RU "}
+		mustOK(t, saveUserProfile(path, p))
+		data, err := os.ReadFile(path)
+		mustOK(t, err)
+		if len(data) == 0 || data[0] != '{' || !utf8.Valid(data) {
+			t.Fatal("not plain UTF-8")
+		}
+		expected := userProfile{"Test", "informal", want, strings.Repeat("🐱", 500), "Help", "ru"}
+		if loadUserProfile(path) != expected {
+			t.Fatal("round trip", in)
+		}
+		mustOK(t, os.WriteFile(path, append([]byte{0xef, 0xbb, 0xbf}, data...), 0600))
+		if loadUserProfile(path) != expected {
+			t.Fatal("BOM", in)
+		}
+	}
+	before := loadUserProfile(path)
+	for _, bad := range []string{"abc", "31.02", "31/04", "11-31", "05-1", "1 2", "May May", "May 14 2020", "00.10"} {
+		if _, ok := parseBirthdayInput(bad); ok || saveUserProfile(path, userProfile{Birthday: bad}) == nil || loadUserProfile(path) != before {
+			t.Fatal("accepted", bad)
+		}
+	}
+	files, err := os.ReadDir(filepath.Dir(path))
+	mustOK(t, err)
+	if len(files) != 1 {
+		t.Fatal("leftover temp file")
+	}
+	formal := buildChatSystemPrompt(userProfile{AddressForm: "formal"}, "")
+	informal := buildChatSystemPrompt(before, "")
+	if !strings.Contains(formal, "'Вы'") || strings.Contains(formal, "на «ты»") || strings.Contains(formal, "informally") || !strings.Contains(informal, "'ты'") || !strings.Contains(informal, "Test") {
+		t.Fatal("Russian address form")
 	}
 }

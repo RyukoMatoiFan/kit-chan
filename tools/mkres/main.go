@@ -23,7 +23,7 @@ func main() {
 	srcPath := flag.String("src", "assets/kit-chan-chibi.png", "source PNG icon")
 	icoPath := flag.String("ico", "assets/kit-chan.ico", "output .ico path")
 	sysoPath := flag.String("syso", "kit-chan_windows_amd64.syso", "output .syso path")
-	verStr := flag.String("version", "1.5.0", "semantic version (major.minor.patch)")
+	verStr := flag.String("version", "1.5.1", "semantic version (major.minor.patch)")
 	flag.Parse()
 
 	srcBytes, err := os.ReadFile(*srcPath)
