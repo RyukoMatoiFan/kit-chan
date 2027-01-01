@@ -23,5 +23,25 @@ Include the affected version (`Kit-chan.exe --version`), reproduction steps, and
 - Optional active-window context skips recognized private browser windows, banking pages, UAC prompts, and password managers, and redacts detected secret patterns before sending.
 - File modifications require an explicit, single-use confirmation bound to exact paths and snapshots, backed by an atomic local Undo engine.
 
-### Unsigned Windows Binaries
-Community release binaries are currently not signed with a commercial Authenticode certificate. Always verify `SHA256SUMS.txt` (or build directly from source with `.\build.ps1`) if you require independent provenance.
+## Code signing policy
+
+**Kit-chan v1.5.1 has no Windows Authenticode signature.** The Ed25519 signature covers the update manifest, which contains the executable's SHA-256 digest. You can compare the downloaded file with the checksum on the [release page](https://github.com/RyukoMatoiFan/kit-chan/releases/tag/v1.5.1).
+
+SignPath integration is pending approval. The following credit applies only to future releases signed through the program.
+
+> Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+
+[RyukoMatoiFan](https://github.com/RyukoMatoiFan) is the project owner, authorized author and committer, reviewer of outside contributions, and release signing approver.
+
+- Review every outside contribution before merging, including changes to build scripts and workflows.
+- Require multi-factor authentication for team access to GitHub and SignPath.
+- Submit only Kit-chan's own executable from a verifiable automated build of a reviewed release tag. Enforce the Kit-chan product name and matching version metadata.
+- Manually approve each signing request after checking the source revision, build and artifact. Decline requests that cannot be verified.
+
+## Privacy policy
+
+Kit-chan keeps settings, profile, chat history, logs and undo data under `%LocalAppData%\Kit-chan\`. Windows DPAPI protects saved API keys. Kit-chan sends no usage analytics or crash reports. To remove local data, choose **Remove Kit-chan from this PC** in the tray menu and select both the key and settings/history removal options.
+
+- **Chat.** Requests go directly to the configured provider and may include conversation history, profile details, tool results, files, screenshots and optional window context. The API key authenticates requests. Check the relevant privacy policy for retention and processing details — [DeepSeek](https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html), [OpenRouter](https://openrouter.ai/privacy), [OpenAI](https://openai.com/policies/privacy-policy/), [Google](https://policies.google.com/privacy) or your chosen endpoint operator. Network diagnostics may contact the configured host.
+- **Web lookups.** Online searches can send query terms to [DuckDuckGo](https://duckduckgo.com/privacy) or [Wikipedia](https://foundation.wikimedia.org/wiki/Policy:Privacy_policy).
+- **Updates.** Official builds contact [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) daily and on request to check for releases and download updates. Set `KITCHAN_NO_UPDATE=1` before launch to disable update checks.

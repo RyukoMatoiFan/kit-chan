@@ -69,6 +69,8 @@ Right-click the mascot or tray icon and choose **Remove Kit-chan from this PC**.
 
 ## Privacy and permissions
 
+[Code signing policy](SECURITY.md#code-signing-policy) · [Privacy policy](SECURITY.md#privacy-policy)
+
 - **What gets sent.** Chat requests go directly from your PC to the configured API provider (DeepSeek by default) and are subject to that provider's data and retention policies. Before sending, the composer bar shows whether the request stays on your PC or includes text, specific files, or a screenshot.
 - **What stays on your PC.** Settings, topics, chat history, rotating logs, and undo snapshots live in `%LocalAppData%\Kit-chan\`. Your API key is encrypted with Windows DPAPI.
 - **Window context.** Optional active-window context tries to skip private browser windows, banking pages, UAC prompts, and password managers, and masks detected secret patterns. This detection is heuristic and not guaranteed.
