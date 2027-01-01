@@ -1,7 +1,7 @@
 // Command mkres generates Windows application resources for Kit-chan using
 // only the Go standard library:
-//   - assets/kit-chan.ico (16, 32, 48, 256 px PNG-compressed entries)
-//   - kit-chan_windows_amd64.syso (COFF .rsrc with icon, manifest, version info)
+//   - cmd/kit-chan/assets/kit-chan.ico (16, 32, 48, 256 px PNG-compressed entries)
+//   - cmd/kit-chan/kit-chan_windows_amd64.syso (COFF .rsrc with icon, manifest, version info)
 package main
 
 import (
@@ -20,9 +20,9 @@ import (
 )
 
 func main() {
-	srcPath := flag.String("src", "assets/kit-chan-chibi.png", "source PNG icon")
-	icoPath := flag.String("ico", "assets/kit-chan.ico", "output .ico path")
-	sysoPath := flag.String("syso", "kit-chan_windows_amd64.syso", "output .syso path")
+	srcPath := flag.String("src", "cmd/kit-chan/assets/kit-chan-chibi.png", "source PNG icon")
+	icoPath := flag.String("ico", "cmd/kit-chan/assets/kit-chan.ico", "output .ico path")
+	sysoPath := flag.String("syso", "cmd/kit-chan/kit-chan_windows_amd64.syso", "output .syso path")
 	verStr := flag.String("version", "1.5.1", "semantic version (major.minor.patch)")
 	flag.Parse()
 

@@ -83,7 +83,7 @@ jobs:
           )
           foreach ($fz in $fuzzers) {
             Write-Host "=== Fuzzing $fz (${env:FUZZ_SECS}s) ==="
-            go test -run='^$' -fuzz="^${fz}$" -fuzztime="${env:FUZZ_SECS}s" .
+            go test -run='^$' -fuzz="^${fz}$" -fuzztime="${env:FUZZ_SECS}s" ./cmd/kit-chan
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
 
@@ -101,7 +101,7 @@ jobs:
 
       - name: Build release binary (CGO_ENABLED=0)
         shell: pwsh
-        run: .\build.ps1 -Version 1.5.0 -SkipTests
+        run: .\build.ps1 -Version 1.5.1 -SkipTests
 
       - name: Verify built binary version and checksum
         shell: pwsh
@@ -109,7 +109,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $ver = (& .\dist\Kit-chan.exe --version | Out-String).Trim()
           Write-Host "Built version: $ver"
-          if ($ver -ne 'v1.5.0') { throw "Unexpected version: $ver" }
+          if ($ver -ne 'v1.5.1') { throw "Unexpected version: $ver" }
           $actual = (Get-FileHash .\dist\Kit-chan.exe -Algorithm SHA256).Hash.ToLowerInvariant()
           $sumLine = (Get-Content .\dist\SHA256SUMS.txt -Raw).Trim()
           if (-not $sumLine.ToLowerInvariant().StartsWith($actual)) {
@@ -124,15 +124,15 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          go test -v -tags e2e -count=1 -run "TestNative" .
+          go test -v -tags e2e -count=1 -run "TestNative" ./cmd/kit-chan
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $env:KITCHAN_NATIVE_TEST = "1"
-          go test -v -count=1 -run "TestNativeVisionFlow" .
+          go test -v -count=1 -run "TestNativeVisionFlow" ./cmd/kit-chan
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Tier 5 · Disposable VM Real Ed25519 Self-Update & Rollback Integration
         shell: pwsh
-        run: go test -v -count=1 -run "TestUpdaterWindowsIntegration" .
+        run: go test -v -count=1 -run "TestUpdaterWindowsIntegration" ./cmd/kit-chan
 
       - name: Upload Black-Box QA report and screenshots
         if: always()

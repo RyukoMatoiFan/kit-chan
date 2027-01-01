@@ -53,7 +53,7 @@ try {
     $ldflags = "-H=windowsgui -X main.appVersion=v$Version -X main.updateRepo=$UpdateRepo"
     if ($UpdatePubKey) { $ldflags += " -X main.updatePubKey=$UpdatePubKey" }
     $env:CGO_ENABLED = "0"
-    go build -trimpath -ldflags $ldflags -o $outExe .
+    go build -trimpath -ldflags $ldflags -o $outExe ./cmd/kit-chan
     if ($LASTEXITCODE -ne 0) { throw "Build failed" }
     if ($SignThumbprint) {
         signtool sign /sha1 $SignThumbprint /fd SHA256 $outExe

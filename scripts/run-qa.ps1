@@ -33,10 +33,10 @@ function Invoke-Step {
 
 if ($Fast -or $Full) {
     Invoke-Step "Tier 2 · NTFS, Encoding, Zip-Bomb, Prompt-Injection & Fuzz Seeds" {
-        go test -count=1 -run "TestWindowsFSEdgeCases|TestAdversarialPromptInjection|FuzzXLSXReader|FuzzTextDecodeCP1251|FuzzOpenFileNameMulti|FuzzRecentLnk|FuzzReplyCopyExtract|FuzzFolderGrantClassify" .
+        go test -count=1 -run "TestWindowsFSEdgeCases|TestAdversarialPromptInjection|FuzzXLSXReader|FuzzTextDecodeCP1251|FuzzOpenFileNameMulti|FuzzRecentLnk|FuzzReplyCopyExtract|FuzzFolderGrantClassify" ./cmd/kit-chan
     }
     Invoke-Step "Tier 3 · Declarative QA Scenarios (Fault-Injection Mock SSE + -race)" {
-        go test -race -count=1 -run "TestQAScenarios" .
+        go test -race -count=1 -run "TestQAScenarios" ./cmd/kit-chan
     }
 }
 
@@ -53,11 +53,11 @@ if ($Full) {
         }
     }
     Invoke-Step "Tier 4 · Native Windows E2E (Recycle, Explorer, Recent LNK, Vision)" {
-        go test -tags e2e -count=1 -run "TestNative" .
+        go test -tags e2e -count=1 -run "TestNative" ./cmd/kit-chan
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         $env:KITCHAN_NATIVE_TEST = "1"
         try {
-            go test -count=1 -run "TestNativeVisionFlow" .
+            go test -count=1 -run "TestNativeVisionFlow" ./cmd/kit-chan
         } finally {
             Remove-Item Env:KITCHAN_NATIVE_TEST -ErrorAction SilentlyContinue
         }
@@ -75,7 +75,7 @@ if ($Fuzz) {
     )
     foreach ($fz in $fuzzers) {
         Invoke-Step "Tier 2 Fuzz · $fz (${FuzzSeconds}s)" {
-            go test -run="^$" -fuzz="^${fz}$" -fuzztime="${FuzzSeconds}s" .
+            go test -run="^$" -fuzz="^${fz}$" -fuzztime="${FuzzSeconds}s" ./cmd/kit-chan
         }
     }
 }

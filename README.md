@@ -96,7 +96,7 @@ Nine UI languages are built in (`en`, `ru`, `zh`, `ja`, `es`, `de`, `fr`, `pt`, 
 <details>
 <summary>Customizing translations (locales/*.json) and local profile (profile.json)</summary>
 
-**Custom or overridden language:** Open the settings folder from the tray menu (**Settings → Open settings folder**) and add `locales\<code>.json` modeled after [`locales/en.json`](locales/en.json). Missing keys fall back to English.
+**Custom or overridden language:** Open the settings folder from the tray menu (**Settings → Open settings folder**) and add `locales\<code>.json` modeled after [`cmd/kit-chan/locales/en.json`](cmd/kit-chan/locales/en.json). Missing keys fall back to English.
 
 **Optional local profile:** Copy [`docs/profile.example.json`](docs/profile.example.json) into the settings folder as `profile.json` to customize:
 - `user_name`: name used in greetings
@@ -120,7 +120,7 @@ Requires **Go 1.22+** on Windows x64 (`CGO_ENABLED=0` for the release binary; a 
 .\build.ps1 -SkipTests
 
 # Run offline Russian evaluation corpus (215 cases)
-go test -v -run TestRuEvalCorpus .
+go test -v -run TestRuEvalCorpus ./cmd/kit-chan
 ```
 
 Forks and maintainers building signed releases with their own Ed25519 key pair should follow [`docs/RELEASING.md`](docs/RELEASING.md). Architecture notes live in [`PLAN.md`](PLAN.md).
