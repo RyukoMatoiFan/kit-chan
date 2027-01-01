@@ -1,0 +1,17 @@
+# Go build artifacts
+*.test
+*.out
+*.old
+*.tmp
+*.key
+*.pub
+*.sig
+/vendor/
+dist/
+
+# Local personalization & scratch files
+.private/
+qa-artifacts/
+STATE.md
+HANDOFF.md
+profile.json
